@@ -1,7 +1,9 @@
 import json
 
+import aiohttp
 import fsspec
 import pandas as pd
+import pytest
 
 from rfsd_eda import load
 
@@ -30,7 +32,45 @@ def test_pick_row_groups_is_stable():
 def test_read_random_row_groups(fake_parquet):
     df, info = load.read_random_row_groups(str(fake_parquet), n_groups=2, columns=["filed", "age"])
     assert list(df.columns) == ["filed", "age"]
-    assert info == {"total_rows": 60, "total_row_groups": 6, "row_groups_read": 2, "rows_read": 20}
+    groups = load.pick_row_groups(6, 2)
+    assert info == {"total_rows": 60, "total_row_groups": 6, "row_groups_read": 2, "rows_read": 20,
+                    "row_groups": groups}
+
+
+def test_retry_waits_and_gives_up():
+    calls, pauses = [], []
+
+    def flaky():
+        calls.append(1)
+        if len(calls) < 3:
+            raise aiohttp.ClientError("429")
+        return "ok"
+
+    assert load.with_retry(flaky, tries=3, pause=1.0, sleep=pauses.append) == "ok"
+    assert pauses == [1.0, 2.0]
+
+    def always_bad():
+        raise OSError("сеть упала")
+
+    pauses.clear()
+    with pytest.raises(OSError):
+        load.with_retry(always_bad, tries=2, pause=0.5, sleep=pauses.append)
+    assert pauses == [0.5]
+
+
+def test_retry_does_not_repeat_404():
+    def missing():
+        raise FileNotFoundError("нет файла")
+
+    pauses = []
+    with pytest.raises(FileNotFoundError):
+        load.with_retry(missing, sleep=pauses.append)
+    assert pauses == []
+
+
+def test_revisions_are_pinned():
+    assert load.RFSD_REVISION in load.RFSD_URL and "/main/" not in load.RFSD_URL
+    assert load.NAMES_REVISION in load.NAMES_URL and "/main/" not in load.NAMES_URL
 
 
 def test_make_sample_keeps_only_filed():
@@ -64,6 +104,8 @@ def test_download_and_load_sample(fake_parquet, names_csv, tmp_path, monkeypatch
     assert "B_assets" in s.columns and "line_1600" not in s.columns
     assert info["rows_read"] == 60 and info["bytes_downloaded"] > 0
     assert abs(info["filed_share"] - 40 / 60) < 1e-9
+    assert info["seed"] == 42 and info["n_rows"] == 15 and info["row_groups"] == list(range(6))
+    assert info["source_url"] == str(fake_parquet) and info["downloaded_at"]
     assert json.loads(meta.read_text()) == info
 
     # второй раз — уже из файла, без «сети»
