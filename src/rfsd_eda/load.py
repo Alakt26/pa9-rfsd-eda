@@ -1,0 +1,122 @@
+import json
+from pathlib import Path
+
+import fsspec
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+
+RFSD_URL = (
+    "https://huggingface.co/datasets/irlspbru/RFSD/resolve/main/"
+    "RFSD/year=2024/part-0.parquet"
+)
+NAMES_URL = (
+    "https://raw.githubusercontent.com/irlcode/RFSD/main/aux_data/"
+    "descriptive_names_dict.csv"
+)
+
+# 4 нефинансовые + 16 строк отчётности = ровно 20
+COLUMNS = [
+    "age", "simplified", "lat", "lon",
+    "line_1100", "line_1150", "line_1200", "line_1210", "line_1230",
+    "line_1250", "line_1300", "line_1400", "line_1500", "line_1520",
+    "line_1600", "line_2110", "line_2120", "line_2200", "line_2400",
+    "line_2410",
+]
+
+
+class CountingFile:
+    # обёртка над файлом, чтобы видеть сколько байт реально скачали
+
+    def __init__(self, f, size=None):
+        self.f = f
+        self.size = size
+        self.bytes_read = 0
+
+    def read(self, n=-1):
+        data = self.f.read(n)
+        self.bytes_read += len(data)
+        return data
+
+    def seek(self, pos, whence=0):
+        return self.f.seek(pos, whence)
+
+    def tell(self):
+        return self.f.tell()
+
+    def close(self):
+        self.f.close()
+
+    @property
+    def closed(self):
+        return self.f.closed
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+
+def open_remote(url=RFSD_URL, protocol="https"):
+    # cache_type="none" — иначе fsspec читает с запасом и байт уходит в разы больше
+    fs = fsspec.filesystem(protocol)
+    f = fs.open(url, "rb", block_size=64 * 1024, cache_type="none")
+    return CountingFile(f, size=fs.size(url))
+
+
+def pick_row_groups(total, n, seed=42):
+    rng = np.random.default_rng(seed)
+    return sorted(rng.choice(total, size=min(n, total), replace=False).tolist())
+
+
+def read_random_row_groups(source, n_groups=30, columns=None, seed=42):
+    pf = pq.ParquetFile(source, pre_buffer=True)
+    groups = pick_row_groups(pf.num_row_groups, n_groups, seed)
+    table = pf.read_row_groups(groups, columns=columns)
+    info = {
+        "total_rows": pf.metadata.num_rows,
+        "total_row_groups": pf.num_row_groups,
+        "row_groups_read": len(groups),
+        "rows_read": table.num_rows,
+    }
+    return table.to_pandas(), info
+
+
+def make_sample(raw, n_rows=1000, seed=42, columns=COLUMNS):
+    # без отчётности у компании все финансовые строки пустые — смысла их брать нет
+    filed = raw[raw["filed"] == 1]
+    return filed.sample(n=n_rows, random_state=seed)[columns].reset_index(drop=True)
+
+
+def load_names(src=NAMES_URL):
+    names = pd.read_csv(src)
+    return dict(zip(names["original"], names["descriptive"], strict=True))
+
+
+def rename_columns(df, names):
+    return df.rename(columns={c: names[c] for c in df.columns if c in names})
+
+
+def download_sample(path, meta_path, url=RFSD_URL, n_groups=30, n_rows=1000, seed=42,
+                    names_src=NAMES_URL):
+    f = open_remote(url)
+    raw, info = read_random_row_groups(f, n_groups, ["filed", *COLUMNS], seed)
+    info["file_size"] = f.size
+    info["bytes_downloaded"] = f.bytes_read
+    info["filed_share"] = float((raw["filed"] == 1).mean())
+    f.close()
+
+    sample = rename_columns(make_sample(raw, n_rows, seed), load_names(names_src))
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    sample.to_csv(path, index=False)
+    Path(meta_path).write_text(json.dumps(info, indent=2))
+    return sample, info
+
+
+def load_sample(path="data/rfsd_2024_sample.csv", meta_path="data/rfsd_2024_meta.json",
+                refresh=False, **kwargs):
+    # по умолчанию берём сохранённую выборку, чтобы ноутбук работал без сети
+    if refresh or not Path(path).exists():
+        return download_sample(path, meta_path, **kwargs)
+    return pd.read_csv(path), json.loads(Path(meta_path).read_text())
