@@ -56,6 +56,7 @@ def test_balance_check(firms):
 def test_red_flags(firms):
     f = an.red_flags(firms)
     assert f["нет выручки"] == 0.5
+    assert f["убыток"] == 0.25
     assert f["отрицательный капитал"] == 0.25
     assert f["прибыль больше выручки"] == 0.25
     assert f["отрицательные строки актива"] == 0.25
