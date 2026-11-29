@@ -1,10 +1,10 @@
 # Разведочный анализ RFSD: отчётность российских компаний за 2024 год
 
-[![CI](https://github.com/Romaxa55/pa9-rfsd-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/Romaxa55/pa9-rfsd-eda/actions/workflows/ci.yml)
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
 Промежуточная аттестация №9, курс «Инженер-архитектор в сфере искусственного интеллекта» (Университет Иннополис).
 
-Репозиторий: https://github.com/Romaxa55/pa9-rfsd-eda
+Репозиторий с работой: [pa9-rfsd-eda](../..)
 
 Я работал с данными [RFSD](https://github.com/irlcode/RFSD) (Russian Financial Statements Database). Это бухгалтерская отчётность почти всех российских компаний. По заданию нужно было урезать данные до 1000 строк и 20 колонок, посчитать статистику, построить гистограммы, матрицу корреляции и scatter и найти минимум три интересные детали. Всё сделано на pandas + matplotlib/seaborn.
 
@@ -104,8 +104,9 @@ flowchart TB
 
 ## Как запустить
 
+Склонировать репозиторий (адрес на кнопке Code) и дальше:
+
 ```bash
-git clone https://github.com/Romaxa55/pa9-rfsd-eda.git
 cd pa9-rfsd-eda
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
@@ -139,9 +140,9 @@ pa9-rfsd-eda/
 
 ## Видеопрезентация
 
-[![Видеопрезентация: нажмите, чтобы открыть плеер](docs/presentation_cover.jpg)](https://romaxa55.github.io/pa9-rfsd-eda/)
+[![Видеопрезентация: нажмите, чтобы открыть видео](docs/presentation_cover.jpg)](docs/presentation.mp4)
 
-Три минуты с озвучкой: как я доставал выборку из RFSD, что нашёл и почему корреляции Пирсона здесь верить нельзя. Плеер с субтитрами открывается по картинке. Если GitHub Pages недоступен, файл лежит здесь: [docs/presentation.mp4](docs/presentation.mp4), субтитры: [docs/presentation.vtt](docs/presentation.vtt).
+Три минуты с озвучкой: как я доставал выборку из RFSD, что нашёл и почему корреляции Пирсона здесь верить нельзя. Файл: [docs/presentation.mp4](docs/presentation.mp4), субтитры: [docs/presentation.vtt](docs/presentation.vtt). Страница с плеером и субтитрами лежит в `docs/index.html`, её публикует GitHub Pages из папки `docs`, адрес виден в блоке About справа.
 
 ## Данные
 
