@@ -1,4 +1,8 @@
 -r requirements.txt
-pytest>=8
-pytest-cov>=5
-ruff>=0.5
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.6
+# чтобы открыть и перезапустить ноутбук
+jupyter==1.1.1
+nbconvert==7.17.2
+ipykernel==7.4.0

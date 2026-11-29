@@ -2,7 +2,7 @@
 name = "rfsd-eda"
 version = "0.1.0"
 description = "EDA выборки из RFSD (финансовая отчётность российских компаний, 2024)"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
