@@ -88,7 +88,7 @@ def pearson_vs_spearman(pairs, title):
     ax.invert_yaxis()
     ax.axvline(0, color="black", lw=0.8)
     ax.set(title=title, xlabel="коэффициент корреляции", xlim=(-1.05, 1.05))
-    ax.legend(loc="lower right")
+    ax.legend(loc="upper left")
     fig.tight_layout()
     return fig
 
