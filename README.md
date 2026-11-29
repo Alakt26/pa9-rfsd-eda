@@ -139,7 +139,9 @@ pa9-rfsd-eda/
 
 ## Видеопрезентация
 
-<!-- VIDEO -->
+[![Видеопрезентация: нажмите, чтобы открыть плеер](docs/presentation_cover.jpg)](https://romaxa55.github.io/pa9-rfsd-eda/)
+
+Три минуты с озвучкой: как я доставал выборку из RFSD, что нашёл и почему корреляции Пирсона здесь верить нельзя. Плеер с субтитрами открывается по картинке. Если GitHub Pages недоступен, файл лежит здесь: [docs/presentation.mp4](docs/presentation.mp4), субтитры: [docs/presentation.vtt](docs/presentation.vtt).
 
 ## Данные
 

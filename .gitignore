@@ -9,3 +9,4 @@ htmlcov/
 .venv/
 .DS_Store
 data/cache/
+docs/presentation_preview.mp4
