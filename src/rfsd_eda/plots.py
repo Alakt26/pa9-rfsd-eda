@@ -53,13 +53,13 @@ def hist_money(s, title, unit="тыс. руб.", signed=False, bins=40):
 
 def hist_plain(s, title, xlabel, bins=40, marks=None):
     v = s.dropna()
-    lo, hi = iqr_bounds(v)
+    _, hi = iqr_bounds(v)
     fig, ax = plt.subplots(figsize=(10, 4.3))
     ax.hist(v, bins=bins, color=BLUE, label=f"компаний: {len(v)}")
     ax.axvline(hi, color=RED, ls=":", label=f"верхняя граница IQR = {hi:.1f}")
     for x, text in (marks or {}).items():
         ax.axvline(x, color="black", ls="--", lw=1, label=text)
-    ax.set(title=title, xlabel=xlabel, ylabel="число компаний", xlim=(min(lo, v.min()) - 1, None))
+    ax.set(title=title, xlabel=xlabel, ylabel="число компаний", xlim=(v.min() - 1, None))
     ax.legend()
     fig.tight_layout()
     return fig
